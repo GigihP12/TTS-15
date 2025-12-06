@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gigih's World Adventure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a192f;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .game-container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Screens */
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .screen.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Start Screen */
+        #startScreen {
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0a192f 0%, #1a365d 100%);
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .start-content {
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 600px;
+        }
+
+        .title {
+            font-size: 3.5em;
+            font-weight: bold;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #a0aec0;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin: 2rem 0;
+            text-align: left;
+        }
+
+        .instruction-item {
+            display: flex;
+            align-items: center;
+            margin: 0.5rem 0;
+            color: #cbd5e0;
+        }
+
+        .key {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.3rem 0.8rem;
+            border-radius: 5px;
+            margin-right: 10px;
+            font-family: monospace;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .btn-start {
+            padding: 15px 50px;
+            font-size: 1.2em;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-top: 1rem;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        /* Game Screen */
+        #gameScreen {
+            background: #0a192f;
+            overflow: hidden;
+        }
+
+        /* Game UI */
+        .game-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .ui-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .progress-container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .progress-text {
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .milestone-count {
+            color: #4facfe;
+            font-weight: bold;
+        }
+
+        .game-map {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a365d 0%, #0a192f 100%);
+        }
+
+        /* Tile Map */
+        .tile {
+            position: absolute;
+            width: 64px;
+            height: 64px;
+            background-size: cover;
+            image-rendering: pixelated;
+        }
+
+        .grass {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjMkY1Mjk5Ii8+CjxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjgiIGhlaWdodD0iOCIgZmlsbD0iIzNBNzU5OSIvPgo8cmVjdCB4PSI0MCIgeT0iNDAiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiMzQTc1OTkiLz4KPC9zdmc+');
+        }
+
+        .path {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjQThCNUM4Ii8+Cjwvc3ZnPg==');
+        }
+
+        .water {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjMjI4OUZGIi8+CjxyZWN0IHg9IjE2IiB5PSIxNiIgd2lkdGg9IjgiIGhlaWdodD0iOCIgZmlsbD0iIzRCQjJGRiIvPgo8L3N2Zz4=');
+            pointer-events: none;
+        }
+
+        .tree {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2RCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3QgeD0iMjQiIHk9IjQwIiB3aWR0aD0iMTYiIGhlaWdodD0iMjQiIGZpbGw9IiM4QjQ1MjMiLz4KPGNpcmNsZSBjeD0iMzIiIGN5PSIyNCIgcj0iMTYiIGZpbGw9IiMyRjUyOTkiLz4KPC9zdmc+');
+            z-index: 5;
+        }
+
+        .building {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3QgeD0iOCIgeT0iMjQiIHdpZHRoPSI0OCIgaGVpZ2h0PSIzMiIgZmlsbD0iI0NFODQ0NCIvPgo8cmVjdCB4PSIxNiIgeT0iMzIiIHdpZHRoPSI4IiBoZWlnaHQ9IjE2IiBmaWxsPSIjODZCNUZGIi8+CjxyZWN0IHg9IjQwIiB5PSIzMiIgd2lkdGg9IjgiIGhlaWdodD0iMTYiIGZpbGw9IiM4NkI1RkYiLz4KPHJlY3QgeD0iMjQiIHk9IjE2IiB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIGZpbGw9IiNEOTRFMzkiLz4KPC9zdmc+');
+            z-index: 5;
+        }
+
+        /* Character */
+        .character-container {
+            position: absolute;
+            width: 64px;
+            height: 64px;
+            transition: transform 0.15s ease;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .character {
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzIiIGN5PSIyNCIgcj0iMTIiIGZpbGw9IiM0RkFDRkUiLz4KPHJlY3QgeD0iMjQiIHk9IjM2IiB3aWR0aD0iMTYiIGhlaWdodD0iMjAiIGZpbGw9IiM0RkFDRkUiLz4KPHJlY3QgeD0iMjAiIHk9IjI4IiB3aWR0aD0iOCIgaGVpZ2h0PSIxMiIgZmlsbD0iIzRGQUNGRSIvPgo8cmVjdCB4PSIzNiIgeT0iMjgiIHdpZHRoPSI4IiBoZWlnaHQ9IjEyIiBmaWxsPSIjNEZBQ0ZFIi8+Cjwvc3ZnPg==');
+            image-rendering: pixelated;
+        }
+
+        /* Interactive Objects */
+        .interactive-object {
+            position: absolute;
+            width: 64px;
+            height: 64px;
+            cursor: pointer;
+            z-index: 6;
+            transition: transform 0.3s ease;
+            filter: drop-shadow(0 0 5px rgba(79, 172, 254, 0.5));
+        }
+
+        .interactive-object:hover {
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 10px rgba(79, 172, 254, 0.8));
+        }
+
+        .interactive-object.book {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3QgeD0iMjAiIHk9IjE2IiB3aWR0aD0iMjQiIGhlaWdodD0iMzIiIGZpbGw9IiNGRjY2NjYiIHJ4PSI0Ii8+CjxyZWN0IHg9IjI0IiB5PSIyMCIgd2lkdGg9IjE2IiBoZWlnaHQ9IjI0IiBmaWxsPSIjRkZGRkZGIi8+Cjwvc3ZnPg==');
+        }
+
+        .interactive-object.trophy {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzIiIGN5PSIyNCIgcj0iMTIiIGZpbGw9IiNGRkQ0MDAiLz4KPHJlY3QgeD0iMjgiIHk9IjMyIiB3aWR0aD0iOCIgaGVpZ2h0PSIxNiIgZmlsbD0iI0ZGRDQwMCIvPgo8cmVjdCB4PSIxOCIgeT0iNDgiIHdpZHRoPSIyOCIgaGVpZ2h0PSI0IiBmaWxsPSIjRkZENDAwIi8+Cjwvc3ZnPg==');
+        }
+
+        .interactive-object.coffee {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMTIiIGZpbGw9IjZDNDUyRCIvPgo8cmVjdCB4PSIyNCIgeT0iMjQiIHdpZHRoPSIxNiIgaGVpZ2h0PSI4IiBmaWxsPSIjRkZGRkZGIi8+CjxyZWN0IHg9IjI4IiB5PSI0NCIgd2lkdGg9IjgiIGhlaWdodD0iMTIiIGZpbGw9IjZDNDUyRCIvPgo8L3N2Zz4=');
+        }
+
+        .interactive-object.heart {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTMyIDU2QzI4IDUyIDE2IDQwIDE2IDI4QzE2IDIwIDIyIDE0IDMwIDE0QzM0IDE0IDM2IDE2IDMyIDIwQzI4IDE2IDMwIDE0IDM0IDE0QzQyIDE0IDQ4IDIwIDQ4IDI4QzQ4IDQwIDM2IDUyIDMyIDU2WiIgZmlsbD0iI0ZGNjY2NiIvPgo8L3N2Zz4=');
+        }
+
+        .interactive-object.puzzle {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3QgeD0iMTYiIHk9IjE2IiB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIGZpbGw9IiM0RkFDRkUiIHJ4PSI4Ii8+CjxyZWN0IHg9IjIwIiB5PSIyMCIgd2lkdGg9IjgiIGhlaWdodD0iOCIgb3BhY2l0eT0iMC43IiBmaWxsPSIjRkZGRkZGIi8+CjxyZWN0IHg9IjM2IiB5PSIyMCIgd2lkdGg9IjgiIGhlaWdodD0iOCIgb3BhY2l0eT0iMC43IiBmaWxsPSIjRkZGRkZGIi8+CjxyZWN0IHg9IjIwIiB5PSIzNiIgd2lkdGg9IjgiIGhlaWdodD0iOCIgb3BhY2l0eT0iMC43IiBmaWxsPSIjRkZGRkZGIi8+CjxyZWN0IHg9IjM2IiB5PSIzNiIgd2lkdGg9IjgiIGhlaWdodD0iOCIgb3BhY2l0eT0iMC43IiBmaWxsPSIjRkZGRkZGIi8+Cjwvc3ZnPg==');
+        }
+
+        .interactive-object.completed {
+            filter: brightness(1.2) drop-shadow(0 0 8px rgba(79, 172, 254, 0.6));
+        }
+
+        /* Finish Line (Shining Path) */
+        .finish-line {
+            position: absolute;
+            width: 400px;
+            height: 60px;
+            background: linear-gradient(90deg, 
+                transparent 0%,
+                rgba(255, 215, 0, 0.1) 20%,
+                rgba(255, 215, 0, 0.3) 50%,
+                rgba(255, 215, 0, 0.1) 80%,
+                transparent 100%
+            );
+            border-radius: 30px;
+            display: none;
+            z-index: 4;
+            bottom: 200px;
+            right: 50px;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+            animation: shine 2s infinite linear;
+        }
+
+        @keyframes shine {
+            0% {
+                background: linear-gradient(90deg, 
+                    transparent 0%,
+                    rgba(255, 215, 0, 0.1) 20%,
+                    rgba(255, 215, 0, 0.3) 50%,
+                    rgba(255, 215, 0, 0.1) 80%,
+                    transparent 100%
+                );
+            }
+            50% {
+                background: linear-gradient(90deg, 
+                    transparent 0%,
+                    rgba(255, 215, 0, 0.2) 20%,
+                    rgba(255, 215, 0, 0.5) 50%,
+                    rgba(255, 215, 0, 0.2) 80%,
+                    transparent 100%
+                );
+                box-shadow: 0 0 70px rgba(255, 215, 0, 0.7);
+            }
+            100% {
+                background: linear-gradient(90deg, 
+                    transparent 0%,
+                    rgba(255, 215, 0, 0.1) 20%,
+                    rgba(255, 215, 0, 0.3) 50%,
+                    rgba(255, 215, 0, 0.1) 80%,
+                    transparent 100%
+                );
+            }
+        }
+
+        /* Interaction Prompt */
+        .interaction-prompt {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #4facfe;
+            display: none;
+            z-index: 1000;
+            pointer-events: none;
+            backdrop-filter: blur(5px);
+        }
+
+        .interaction-prompt.show {
+            display: block;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Finish Line Prompt */
+        .finish-prompt {
+            position: absolute;
+            bottom: 270px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid gold;
+            display: none;
+            z-index: 1000;
+            pointer-events: none;
+            backdrop-filter: blur(5px);
+            text-align: center;
+        }
+
+        .finish-prompt.show {
+            display: block;
+            animation: goldPulse 1.5s infinite;
+        }
+
+        @keyframes goldPulse {
+            0%, 100% { 
+                opacity: 1;
+                border-color: gold;
+                box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            }
+            50% { 
+                opacity: 0.8;
+                border-color: #ffd700;
+                box-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+            }
+        }
+
+        /* Puzzle Modal */
+        .puzzle-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .puzzle-modal.active {
+            display: flex;
+        }
+
+        .puzzle-content {
+            background: linear-gradient(135deg, #1a365d 0%, #0a192f 100%);
+            padding: 2rem;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border: 2px solid #4facfe;
+            box-shadow: 0 0 30px rgba(79, 172, 254, 0.3);
+        }
+
+        .puzzle-title {
+            color: #4facfe;
+            margin-bottom: 1.5rem;
+            font-size: 1.8em;
+        }
+
+        .puzzle-question {
+            margin-bottom: 2rem;
+            font-size: 1.2em;
+            line-height: 1.6;
+            color: #cbd5e0;
+        }
+
+        .puzzle-options {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 2rem;
+        }
+
+        .puzzle-option {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #fff;
+            font-size: 1.1em;
+        }
+
+        .puzzle-option:hover {
+            background: rgba(79, 172, 254, 0.2);
+            border-color: #4facfe;
+        }
+
+        .puzzle-option.correct {
+            background: rgba(72, 187, 120, 0.3);
+            border-color: #48bb78;
+        }
+
+        .puzzle-option.wrong {
+            background: rgba(245, 101, 101, 0.3);
+            border-color: #f56565;
+        }
+
+        /* Info Modal */
+        .info-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .info-modal.active {
+            display: flex;
+        }
+
+        .info-content {
+            background: linear-gradient(135deg, #1a365d 0%, #0a192f 100%);
+            padding: 2rem;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid #4facfe;
+            box-shadow: 0 0 30px rgba(79, 172, 254, 0.3);
+        }
+
+        .info-title {
+            color: #4facfe;
+            margin-bottom: 1.5rem;
+            font-size: 1.8em;
+        }
+
+        .info-body {
+            color: #cbd5e0;
+            line-height: 1.6;
+        }
+
+        .info-body h3 {
+            color: #4facfe;
+            margin: 1.5rem 0 0.5rem 0;
+        }
+
+        .info-body ul {
+            list-style: none;
+            padding-left: 1.5rem;
+        }
+
+        .info-body li {
+            margin: 0.5rem 0;
+            position: relative;
+        }
+
+        .info-body li::before {
+            content: "▸";
+            position: absolute;
+            left: -1.5rem;
+            color: #4facfe;
+        }
+
+        .close-info {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.5em;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background 0.3s ease;
+        }
+
+        .close-info:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Victory Screen */
+        #victoryScreen {
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0a192f 0%, #1a365d 100%);
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .victory-content {
+            padding: 3rem;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 2px solid gold;
+            max-width: 600px;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.3);
+        }
+
+        .victory-title {
+            font-size: 2.5em;
+            color: gold;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .victory-subtitle {
+            font-size: 1.2em;
+            color: #a0aec0;
+            margin-bottom: 2rem;
+        }
+
+        .contact-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin: 2rem 0;
+            text-align: left;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            margin: 0.8rem 0;
+            color: #cbd5e0;
+        }
+
+        .contact-item i {
+            margin-right: 10px;
+            color: #4facfe;
+            width: 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2.5em;
+            }
+            
+            .character-container {
+                width: 48px;
+                height: 48px;
+            }
+            
+            .tile, .interactive-object {
+                width: 48px;
+                height: 48px;
+            }
+            
+            .game-ui {
+                padding: 10px;
+            }
+            
+            .finish-line {
+                width: 300px;
+                height: 40px;
+                bottom: 150px;
+                right: 30px;
+            }
+            
+            .finish-prompt {
+                bottom: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Start Screen -->
+        <div id="startScreen" class="screen active">
+            <div class="start-content">
+                <h1 class="title">GIGIH'S WORLD ADVENTURE</h1>
+                <p class="subtitle">Explore the world of Gigih Pramudita through interactive adventures and puzzles!</p>
+                
+                <div class="instructions">
+                    <h3 style="color: #4facfe; margin-bottom: 1rem;">How to Play:</h3>
+                    <div class="instruction-item">
+                        <span class="key">WASD</span>
+                        <span>Move your character around</span>
+                    </div>
+                    <div class="instruction-item">
+                        <span class="key">SPACE</span>
+                        <span>Interact with objects</span>
+                    </div>
+                    <div class="instruction-item">
+                        <span class="key">ENTER</span>
+                        <span>Confirm interaction</span>
+                    </div>
+                    <div class="instruction-item">
+                        <span class="key">ESC</span>
+                        <span>Close menus</span>
+                    </div>
+                </div>
+                
+                <p style="color: #a0aec0; margin: 1rem 0;">
+                    Find all 8 interactive objects and solve puzzles to learn about Gigih's journey!
+                </p>
+                
+                <button class="btn-start" onclick="startGame()">Start Adventure</button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen">
+            <div class="game-ui">
+                <div class="ui-top">
+                    <div class="progress-container">
+                        <div class="progress-text">
+                            Milestones Found: <span class="milestone-count" id="milestoneCount">0/8</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-map" id="gameMap">
+                <!-- Map tiles will be generated here -->
+            </div>
+
+            <!-- Character -->
+            <div class="character-container" id="character">
+                <div class="character"></div>
+            </div>
+
+            <!-- Interactive Objects - SEMUA TERBUKA DARI AWAL -->
+            <div class="interactive-object book" data-id="1" style="left: 384px; top: 256px;" 
+                 onclick="interactWithObject(1)" title="High School Era"></div>
+            
+            <div class="interactive-object trophy" data-id="2" style="left: 576px; top: 384px;" 
+                 onclick="interactWithObject(2)" title="Academic Excellence"></div>
+            
+            <div class="interactive-object puzzle" data-id="3" style="left: 768px; top: 192px;" 
+                 onclick="interactWithObject(3)" title="University Puzzle"></div>
+            
+            <div class="interactive-object heart" data-id="4" style="left: 960px; top: 320px;" 
+                 onclick="interactWithObject(4)" title="Community Service"></div>
+            
+            <div class="interactive-object trophy" data-id="5" style="left: 1152px; top: 448px;" 
+                 onclick="interactWithObject(5)" title="Achievements"></div>
+            
+            <div class="interactive-object puzzle" data-id="6" style="left: 1344px; top: 256px;" 
+                 onclick="interactWithObject(6)" title="Creative Work"></div>
+            
+            <div class="interactive-object coffee" data-id="7" style="left: 1536px; top: 384px;" 
+                 onclick="interactWithObject(7)" title="Barista Experience"></div>
+            
+            <div class="interactive-object book" data-id="8" style="left: 1728px; top: 192px;" 
+                 onclick="interactWithObject(8)" title="Contact & Skills"></div>
+
+            <!-- Finish Line (Shining Path) -->
+            <div class="finish-line" id="finishLine"></div>
+
+            <!-- Interaction Prompt -->
+            <div class="interaction-prompt" id="interactionPrompt">
+                Press <span style="color: #4facfe; font-weight: bold;">SPACE</span> or <span style="color: #4facfe; font-weight: bold;">ENTER</span> to interact
+            </div>
+
+            <!-- Finish Line Prompt -->
+            <div class="finish-prompt" id="finishPrompt">
+                Press <span style="color: gold; font-weight: bold;">SPACE</span> or <span style="color: gold; font-weight: bold;">ENTER</span> at the golden path to finish!
+            </div>
+        </div>
+
+        <!-- Puzzle Modal -->
+        <div class="puzzle-modal" id="puzzleModal">
+            <div class="puzzle-content">
+                <h2 class="puzzle-title" id="puzzleTitle"></h2>
+                <p class="puzzle-question" id="puzzleQuestion"></p>
+                <div class="puzzle-options" id="puzzleOptions"></div>
+                <button class="btn-start" onclick="closePuzzle()">Continue</button>
+            </div>
+        </div>
+
+        <!-- Info Modal -->
+        <div class="info-modal" id="infoModal">
+            <div class="info-content">
+                <button class="close-info" onclick="closeInfo()">&times;</button>
+                <h2 class="info-title" id="infoTitle"></h2>
+                <div class="info-body" id="infoBody"></div>
+                <button class="btn-start" onclick="closeInfo()" style="margin-top: 2rem;">Close</button>
+            </div>
+        </div>
+
+        <!-- Victory Screen -->
+        <div id="victoryScreen" class="screen">
+            <div class="victory-content">
+                <h1 class="victory-title">🏆 VICTORY! 🏆</h1>
+                <p class="victory-subtitle">
+                    You've successfully completed Gigih Pramudita's Adventure!
+                </p>
+                
+                <div style="background: rgba(79, 172, 254, 0.1); padding: 1.5rem; border-radius: 10px; margin: 2rem 0;">
+                    <h3 style="color: #4facfe; margin-bottom: 1rem;">About Gigih Pramudita</h3>
+                    <p style="color: #cbd5e0; line-height: 1.6;">
+                        An organized and creative individual with hands-on experience in project management and event coordination. 
+                        Skilled in designing and executing initiatives, with a passion for driving positive change through collaborative efforts.
+                    </p>
+                </div>
+
+                <div class="contact-info">
+                    <h3 style="color: #4facfe; margin-bottom: 1rem;">Contact Information</h3>
+                    <div class="contact-item">
+                        <i>📞</i> <span>Phone: 081249357790</span>
+                    </div>
+                    <div class="contact-item">
+                        <i>✉️</i> <span>Email: pramuditagigih@apps.ipb.ac.id</span>
+                    </div>
+                    <div class="contact-item">
+                        <i>🔗</i> <span>LinkedIn: linkedin.com/in/gigih-pramudita</span>
+                    </div>
+                </div>
+
+                <button class="btn-start" onclick="resetGame()" style="margin-top: 1rem; background: linear-gradient(90deg, gold, #ffd700);">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = {
+            discovered: new Set(),
+            character: { x: 2, y: 2 },
+            map: [],
+            mapWidth: 30,
+            mapHeight: 12,
+            currentInteraction: null,
+            movementEnabled: true,
+            allDiscovered: false,
+            isNearFinishLine: false
+        };
+
+        // Milestone Data
+        const milestones = {
+            1: {
+                title: "High School Era",
+                type: "info",
+                content: `
+                    <h3>SMAN 5 Tambun Selatan</h3>
+                    <p><strong>Period:</strong> July 2021 - July 2024</p>
+                    <p><strong>Location:</strong> Bekasi, Indonesia</p>
+                    
+                    <h4>Achievements:</h4>
+                    <ul>
+                        <li>Ranked 2nd among science students with average grade of 93.5</li>
+                        <li>Served as Second Vice President of the Student Council</li>
+                        <li>Recognized for Outstanding Academic and Non-Academic Achievement</li>
+                    </ul>
+                    
+                    <p>This was where my leadership journey began, balancing academic excellence with organizational responsibilities.</p>
+                `
+            },
+            2: {
+                title: "Academic Excellence",
+                type: "info",
+                content: `
+                    <h3>Top Performer</h3>
+                    <p>Maintained a 93.5 average throughout senior high school while actively participating in student council activities.</p>
+                    
+                    <h4>Skills Developed:</h4>
+                    <ul>
+                        <li>Time management and prioritization</li>
+                        <li>Academic excellence maintenance</li>
+                        <li>Leadership in student organizations</li>
+                        <li>Public speaking and presentation</li>
+                    </ul>
+                `
+            },
+            3: {
+                title: "University Life",
+                type: "puzzle",
+                puzzle: {
+                    question: "What is Gigih's current major at IPB University?",
+                    options: [
+                        { text: "Computer Science", correct: false },
+                        { text: "Agroindustrial Engineering", correct: true },
+                        { text: "Business Administration", correct: false },
+                        { text: "Civil Engineering", correct: false }
+                    ]
+                },
+                info: `
+                    <h3>IPB University</h3>
+                    <p><strong>Started:</strong> August 2024</p>
+                    <p><strong>Major:</strong> Undergraduate student of Agroindustrial Engineering</p>
+                    
+                    <h4>About Me:</h4>
+                    <p>I am an organized and creative individual with hands-on experience in project management and event coordination.</p>
+                    
+                    <h4>Current Status:</h4>
+                    <ul>
+                        <li>Active student in Agroindustrial Engineering program</li>
+                        <li>Involved in multiple student organizations</li>
+                        <li>Developing skills in project management and coordination</li>
+                    </ul>
+                `
+            },
+            4: {
+                title: "Community Service",
+                type: "info",
+                content: `
+                    <h3>IPB Mengajar</h3>
+                    <p><strong>Role:</strong> Staff Program and Community Service Division (April 2025 - Present)</p>
+                    
+                    <h4>Responsibilities:</h4>
+                    <ul>
+                        <li>Served as Master of Ceremony (MC) for community service events</li>
+                        <li>Designed promotional materials and visual documentation</li>
+                        <li>Engaged as teacher for elementary school students in Bogor area</li>
+                        <li>Developed and delivered relevant lesson materials</li>
+                    </ul>
+                    
+                    <h4>PSM IPB Agria Swara Management:</h4>
+                    <ul>
+                        <li>Provided safe space for colleagues to share thoughts</li>
+                        <li>Organized appreciation events for graduating seniors</li>
+                        <li>Managed events from planning to execution</li>
+                    </ul>
+                `
+            },
+            5: {
+                title: "Achievements",
+                type: "info",
+                content: `
+                    <h3>FALP Top 50 Finalist (2023)</h3>
+                    
+                    <h4>Project: Educational Empowerment in a Scavenger Community</h4>
+                    <p>Designed and executed a social project to address the lack of access and motivation for learning among children in the Bantar Gebang landfill area.</p>
+                    
+                    <h4>Key Accomplishments:</h4>
+                    <ul>
+                        <li>Achieved Top 50 Finalist status in national competition</li>
+                        <li>Integrated leadership theory with real-world practice</li>
+                        <li>Tested skills in project management and effective communication</li>
+                        <li>Addressed educational challenges in underprivileged communities</li>
+                    </ul>
+                `
+            },
+            6: {
+                title: "Creative Work",
+                type: "puzzle",
+                puzzle: {
+                    question: "Which event did Gigih serve as Head of Welfare's Sub Division?",
+                    options: [
+                        { text: "Festival of Agroindustry", correct: false },
+                        { text: "Asteria 12th Internal Concert", correct: true },
+                        { text: "IPB Mengajar Opening", correct: false },
+                        { text: "Graduation Ceremony", correct: false }
+                    ]
+                },
+                info: `
+                    <h3>Creative & Organizational Skills</h3>
+                    
+                    <h4>Design & Visual Documentation:</h4>
+                    <ul>
+                        <li>Design of promotional materials for organizational events</li>
+                        <li>Visual documentation for community service programs</li>
+                        <li>Creative choreography design and execution</li>
+                        <li>Event souvenir and award preparation</li>
+                    </ul>
+                    
+                    <h4>Asteria 12th Internal Concert:</h4>
+                    <ul>
+                        <li>Head of Welfare's Sub Division (March - May 2025)</li>
+                        <li>Managed entire creative and technical choreography process</li>
+                        <li>Trained team for synchronized performances</li>
+                    </ul>
+                `
+            },
+            7: {
+                title: "Barista Experience",
+                type: "info",
+                content: `
+                    <h3>Backseat Barista</h3>
+                    <p><strong>Period:</strong> March 2025 - May 2025</p>
+                    <p><strong>Type:</strong> Internship</p>
+                    
+                    <h4>About the Experience:</h4>
+                    <p>A mobile student-run coffee and matcha brand, bringing quality drinks and friendly service right to the campus community.</p>
+                    
+                    <h4>Key Responsibilities:</h4>
+                    <ul>
+                        <li>Promoted products directly to customers around campus booths</li>
+                        <li>Created memorable and unique customer experiences</li>
+                        <li>Built brand recognition through personal interactions</li>
+                        <li>Made the brand more memorable with pleasant impressions</li>
+                    </ul>
+                `
+            },
+            8: {
+                title: "Contact & Skills",
+                type: "info",
+                content: `
+                    <h3>Let's Connect!</h3>
+                    
+                    <h4>Contact Information:</h4>
+                    <ul>
+                        <li><strong>Phone:</strong> 081249357790</li>
+                        <li><strong>Email:</strong> pramuditagigih@apps.ipb.ac.id</li>
+                        <li><strong>LinkedIn:</strong> linkedin.com/in/gigih-pramudita</li>
+                    </ul>
+                    
+                    <h4>Education:</h4>
+                    <ul>
+                        <li><strong>IPB University</strong> - Agroindustrial Engineering (2024 - Present)</li>
+                        <li><strong>SMAN 5 Tambun Selatan</strong> - Science Program (2021 - 2024)</li>
+                    </ul>
+                    
+                    <h4>Key Strengths:</h4>
+                    <ul>
+                        <li>Project Management</li>
+                        <li>Event Coordination</li>
+                        <li>Community Service</li>
+                        <li>Creative Design</li>
+                        <li>Leadership</li>
+                        <li>Communication</li>
+                    </ul>
+                `
+            }
+        };
+
+        // Initialize Game
+        function startGame() {
+            document.getElementById('startScreen').classList.remove('active');
+            document.getElementById('gameScreen').classList.add('active');
+            
+            generateMap();
+            updateCharacterPosition();
+            updateMilestoneCount();
+            
+            // Focus on game for keyboard controls
+            document.getElementById('gameMap').focus();
+            
+            // Initialize finish line position
+            updateFinishLinePosition();
+        }
+
+        // Generate Game Map
+        function generateMap() {
+            const map = document.getElementById('gameMap');
+            map.innerHTML = '';
+            gameState.map = [];
+            
+            for (let y = 0; y < gameState.mapHeight; y++) {
+                gameState.map[y] = [];
+                for (let x = 0; x < gameState.mapWidth; x++) {
+                    let tileType = 'grass';
+                    
+                    // Create paths
+                    if (x === 6 || x === 12 || x === 18 || x === 24) tileType = 'path';
+                    if (y === 3 || y === 6 || y === 9) tileType = 'path';
+                    
+                    // Add some water features
+                    if ((x === 4 && y === 4) || (x === 5 && y === 5)) tileType = 'water';
+                    
+                    // Add trees
+                    if (Math.random() > 0.7 && tileType === 'grass' && 
+                        !(x === 6 && y === 4) && !(x === 12 && y === 6)) {
+                        tileType = 'tree';
+                    }
+                    
+                    gameState.map[y][x] = tileType;
+                    
+                    const tile = document.createElement('div');
+                    tile.className = `tile ${tileType}`;
+                    tile.style.left = `${x * 64}px`;
+                    tile.style.top = `${y * 64}px`;
+                    map.appendChild(tile);
+                }
+            }
+        }
+
+        // Move Character
+        function moveCharacter(dx, dy) {
+            if (!gameState.movementEnabled) return;
+            
+            const newX = gameState.character.x + dx;
+            const newY = gameState.character.y + dy;
+            
+            // Check bounds and obstacles
+            if (newX >= 0 && newX < gameState.mapWidth && 
+                newY >= 0 && newY < gameState.mapHeight &&
+                gameState.map[newY][newX] !== 'water' &&
+                gameState.map[newY][newX] !== 'tree') {
+                
+                gameState.character.x = newX;
+                gameState.character.y = newY;
+                updateCharacterPosition();
+                checkNearbyObjects();
+                checkFinishLineProximity();
+            }
+        }
+
+        // Update Character Position
+        function updateCharacterPosition() {
+            const character = document.getElementById('character');
+            character.style.transform = `translate(${gameState.character.x * 64}px, ${gameState.character.y * 64}px)`;
+        }
+
+        // Update Finish Line Position
+        function updateFinishLinePosition() {
+            const finishLine = document.getElementById('finishLine');
+            // Position finish line at right side of map
+            finishLine.style.right = "50px";
+            finishLine.style.bottom = "200px";
+        }
+
+        // Check for nearby interactive objects
+        function checkNearbyObjects() {
+            const prompt = document.getElementById('interactionPrompt');
+            let nearbyObject = null;
+            
+            // Check all interactive objects
+            document.querySelectorAll('.interactive-object').forEach(obj => {
+                const rect = obj.getBoundingClientRect();
+                const mapRect = document.getElementById('gameMap').getBoundingClientRect();
+                
+                const objX = (rect.left - mapRect.left + 32) / 64;
+                const objY = (rect.top - mapRect.top + 32) / 64;
+                
+                const distance = Math.sqrt(
+                    Math.pow(gameState.character.x - objX, 2) + 
+                    Math.pow(gameState.character.y - objY, 2)
+                );
+                
+                if (distance < 2) { // Within 2 tiles
+                    nearbyObject = {
+                        element: obj,
+                        id: parseInt(obj.dataset.id)
+                    };
+                }
+            });
+            
+            if (nearbyObject && !gameState.discovered.has(nearbyObject.id)) {
+                gameState.currentInteraction = nearbyObject;
+                prompt.classList.add('show');
+            } else {
+                gameState.currentInteraction = null;
+                prompt.classList.remove('show');
+            }
+        }
+
+        // Check Finish Line Proximity
+        function checkFinishLineProximity() {
+            const finishLine = document.getElementById('finishLine');
+            const finishPrompt = document.getElementById('finishPrompt');
+            
+            if (!gameState.allDiscovered || finishLine.style.display !== 'block') {
+                gameState.isNearFinishLine = false;
+                finishPrompt.classList.remove('show');
+                return;
+            }
+            
+            // Finish line position (right side of map)
+            const finishX = gameState.mapWidth - 5; // Approximate position
+            const finishY = gameState.mapHeight - 4; // Approximate position
+            
+            const distance = Math.sqrt(
+                Math.pow(gameState.character.x - finishX, 2) + 
+                Math.pow(gameState.character.y - finishY, 2)
+            );
+            
+            if (distance < 3) {
+                gameState.isNearFinishLine = true;
+                finishPrompt.classList.add('show');
+            } else {
+                gameState.isNearFinishLine = false;
+                finishPrompt.classList.remove('show');
+            }
+        }
+
+        // Interact with object
+        function interactWithObject(id) {
+            // Bisa berinteraksi bahkan jika sudah discovered
+            const milestone = milestones[id];
+            if (!milestone) return;
+            
+            gameState.movementEnabled = false;
+            
+            if (milestone.type === 'puzzle') {
+                showPuzzle(id);
+            } else {
+                showInfo(id);
+            }
+        }
+
+        // Show puzzle modal
+        function showPuzzle(id) {
+            const milestone = milestones[id];
+            const modal = document.getElementById('puzzleModal');
+            const title = document.getElementById('puzzleTitle');
+            const question = document.getElementById('puzzleQuestion');
+            const options = document.getElementById('puzzleOptions');
+            
+            title.textContent = milestone.title;
+            question.textContent = milestone.puzzle.question;
+            options.innerHTML = '';
+            
+            milestone.puzzle.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'puzzle-option';
+                button.textContent = option.text;
+                button.onclick = () => {
+                    if (option.correct) {
+                        button.classList.add('correct');
+                        setTimeout(() => {
+                            closePuzzle();
+                            showInfo(id);
+                        }, 1000);
+                    } else {
+                        button.classList.add('wrong');
+                    }
+                };
+                options.appendChild(button);
+            });
+            
+            modal.classList.add('active');
+        }
+
+        // Show info modal
+        function showInfo(id) {
+            const milestone = milestones[id];
+            const modal = document.getElementById('infoModal');
+            const title = document.getElementById('infoTitle');
+            const body = document.getElementById('infoBody');
+            
+            title.textContent = milestone.title;
+            body.innerHTML = milestone.type === 'puzzle' ? milestone.info : milestone.content;
+            
+            modal.classList.add('active');
+            
+            // Mark as discovered (hanya jika belum)
+            if (!gameState.discovered.has(id)) {
+                gameState.discovered.add(id);
+                updateMilestoneCount();
+                
+                // Update object appearance
+                const obj = document.querySelector(`[data-id="${id}"]`);
+                if (obj) {
+                    obj.classList.add('completed');
+                }
+                
+                // Check if all milestones discovered
+                if (gameState.discovered.size === Object.keys(milestones).length) {
+                    gameState.allDiscovered = true;
+                    // Show finish line after a short delay
+                    setTimeout(() => {
+                        document.getElementById('finishLine').style.display = 'block';
+                        alert("✨ Congratulations! You've discovered all milestones!\n\nFind the golden path at the right side of the map and press SPACE/ENTER to finish!");
+                    }, 500);
+                }
+            }
+        }
+
+        // Close puzzle modal
+        function closePuzzle() {
+            document.getElementById('puzzleModal').classList.remove('active');
+            gameState.movementEnabled = true;
+            checkNearbyObjects();
+            checkFinishLineProximity();
+        }
+
+        // Close info modal
+        function closeInfo() {
+            document.getElementById('infoModal').classList.remove('active');
+            gameState.movementEnabled = true;
+            checkNearbyObjects();
+            checkFinishLineProximity();
+        }
+
+        // Finish the game (triggered at finish line)
+        function finishGame() {
+            if (gameState.allDiscovered && gameState.isNearFinishLine) {
+                document.getElementById('gameScreen').classList.remove('active');
+                document.getElementById('victoryScreen').classList.add('active');
+            }
+        }
+
+        // Update milestone count
+        function updateMilestoneCount() {
+            document.getElementById('milestoneCount').textContent = 
+                `${gameState.discovered.size}/${Object.keys(milestones).length}`;
+        }
+
+        // Reset game
+        function resetGame() {
+            gameState = {
+                discovered: new Set(),
+                character: { x: 2, y: 2 },
+                map: [],
+                currentInteraction: null,
+                movementEnabled: true,
+                allDiscovered: false,
+                isNearFinishLine: false
+            };
+            
+            document.getElementById('victoryScreen').classList.remove('active');
+            document.getElementById('startScreen').classList.add('active');
+            
+            // Reset all objects
+            document.querySelectorAll('.interactive-object').forEach(obj => {
+                obj.classList.remove('completed');
+            });
+            
+            // Hide finish line
+            document.getElementById('finishLine').style.display = 'none';
+            document.getElementById('finishPrompt').classList.remove('show');
+        }
+
+        // Keyboard Controls
+        document.addEventListener('keydown', (e) => {
+            switch(e.key.toLowerCase()) {
+                case 'w':
+                case 'arrowup':
+                    moveCharacter(0, -1);
+                    break;
+                case 's':
+                case 'arrowdown':
+                    moveCharacter(0, 1);
+                    break;
+                case 'a':
+                case 'arrowleft':
+                    moveCharacter(-1, 0);
+                    break;
+                case 'd':
+                case 'arrowright':
+                    moveCharacter(1, 0);
+                    break;
+                case ' ':
+                case 'enter':
+                    if (gameState.currentInteraction) {
+                        interactWithObject(gameState.currentInteraction.id);
+                        e.preventDefault();
+                    } else if (gameState.isNearFinishLine && gameState.allDiscovered) {
+                        finishGame();
+                        e.preventDefault();
+                    }
+                    break;
+                case 'escape':
+                    closePuzzle();
+                    closeInfo();
+                    break;
+            }
+        });
+
+        // Allow clicking on objects directly
+        window.interactWithObject = interactWithObject;
+
+        // Initialize
+        window.onload = function() {
+            // Make game map focusable for keyboard
+            document.getElementById('gameMap').tabIndex = 0;
+        };
+    </script>
+</body>
+</html>
